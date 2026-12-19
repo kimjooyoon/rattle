@@ -1,0 +1,26 @@
+# Tests the change of the branch antt-macos-build-id. Not for upstream.
+name: antt
+on:
+  push:
+    branches: [ci-macos-build-id]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: antt
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: rustup component add clippy rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy -p antt-elab -p antt-process-sys --all-targets -- -D warnings
+      - run: cargo test -p antt-elab --lib header_tests
+      - run: cargo test -p antt --test antt_report --test cli_dir_cache --test cli_cache_on_trust --no-fail-fast
